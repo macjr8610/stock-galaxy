@@ -1,0 +1,304 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Stock &amp; Catalyst Galaxy</title>
+<style>
+:root{--bg:#04050d;--pn:rgba(12,16,32,.82);--ink:#e8ecff;--mu:#8f9bc8;--ac:#8aa8ff;--ln:rgba(140,160,255,.22);--up:#18f08a;--dn:#ff2d4a;--gd:#ffc94d;--pu:#a65bff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#04050d}}
+:root[data-theme="dark"]{--bg:#04050d}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.p{position:fixed;background:var(--pn);border:1px solid var(--ln);border-radius:12px;backdrop-filter:blur(10px);padding:8px 10px}
+.hide{display:none!important}.m{color:var(--mu)}
+button,input{font:inherit;color:var(--ink)}
+button{background:rgba(138,168,255,.14);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{background:rgba(138,168,255,.3)}button.on{background:rgba(138,168,255,.45)}
+input{background:rgba(0,0,0,.35);border:1px solid var(--ln);border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box}
+#top{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.badge{font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid var(--ln);letter-spacing:.05em}
+#set{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+#set label{display:block;font-size:11px;color:var(--mu)}#set .row{align-self:end}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:rgba(4,5,13,.6);pointer-events:auto;cursor:pointer;text-shadow:0 0 6px #000}
+#hud{right:8px;top:calc(64px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 16px));overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:700px){#hud{top:auto;left:8px;width:auto;height:58vh}}
+.x{position:absolute;right:8px;top:8px;padding:2px 8px}
+.hn{font-size:18px;font-weight:700;padding-right:36px}
+.pr{display:flex;align-items:baseline;gap:10px;margin:6px 0}#hp{font-size:26px;font-weight:700}#hc{font-size:15px;font-weight:600}
+.rg{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:11px;color:var(--mu)}
+.bar{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--dn),var(--gd),var(--up));position:relative}
+.bar i{position:absolute;top:-4px;width:3px;height:14px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
+.gr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
+.gr div{background:rgba(255,255,255,.04);border-radius:8px;padding:5px 7px}.gr small{display:block;color:var(--mu);font-size:10px}.gr b{font-size:13px}
+#ch{width:100%;height:150px;display:block;border-radius:8px;background:rgba(0,0,0,.25);touch-action:none}
+#ct{font-size:11px;min-height:16px;margin:2px 0 4px}
+.sh{font-weight:700;margin:8px 0 4px}
+.cf{border-top:1px solid var(--ln);padding:6px 0}.cf span{font-size:10px;padding:1px 7px;border-radius:99px;margin-right:6px;font-weight:700}
+.Bullish{background:rgba(24,240,138,.18);color:var(--up)}.Bearish{background:rgba(255,45,74,.2);color:#ff6b80}.HV{background:rgba(255,201,77,.2);color:var(--gd)}.News{background:rgba(138,168,255,.2);color:var(--ac)}
+#foot{position:fixed;left:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:10px;color:var(--mu)}
+@media(max-width:700px){#foot{display:none}}
+</style></head><body>
+<canvas id="c"></canvas><div id="labels"></div>
+<div id="top" class="p">
+ <div class="row"><b>✦ AI Stock &amp; Catalyst Galaxy</b><span id="mb" class="badge"></span><span class="sp"></span><button id="bs">⚙ Settings</button><button id="br">Reset view</button></div>
+ <div id="set" class="hide">
+  <label>Finnhub API key<input id="key" type="password" placeholder="paste key from finnhub.io" autocomplete="off"></label>
+  <label>Public tickers (optional TICKER:price, e.g. NBIS:98.40)<input id="pub"></label>
+  <label>Private AI companies<input id="prv"></label>
+  <div class="row"><button id="mS" class="on">Simulated</button><button id="mL">Live API</button><button id="mA">Alpha Vantage</button><button id="ap">Apply</button><button id="mR" title="Refresh quotes every 30s while US markets are open">⟳ Auto 30s: off</button></div>
+  <div id="stat" class="m" style="grid-column:1/-1"></div>
+ </div>
+</div>
+<aside id="hud" class="p hide"><button id="hx" class="x">✕</button>
+ <div id="hn" class="hn"></div><div id="hs" class="m"></div>
+ <div class="pr"><span id="hp"></span><span id="hc"></span></div>
+ <div class="rg"><span id="rl"></span><div class="bar"><i id="rm"></i></div><span id="rh"></span></div>
+ <div class="gr" id="gr"></div><div id="rec"></div>
+ <canvas id="ch"></canvas><div id="ct" class="m"></div>
+ <div class="sh">Daily catalysts &amp; movers</div><div id="cf"></div></aside>
+<div id="foot">Simulated data is illustrative only, not financial advice.</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=id=>document.getElementById(id),cl=(v,a,b)=>v<a?a:v>b?b:v,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const DAY=new Date().toISOString().slice(0,10);let PX={};
+function hs(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const gz=r=>Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2832*r());
+const SECT=[{n:'AI Cloud & Neoclouds',c:0x4aa8ff},{n:'Chips & Compute',c:0xff9a3c},{n:'Servers & Data Centers',c:0x36e0d0},{n:'Foundation Models & Software',c:0xff6fb5}];
+const KN={NBIS:['Nebius Group',0,98.4],CRWV:['CoreWeave',0,120],MSFT:['Microsoft',0,430],NVDA:['NVIDIA',1,140],AMD:['Advanced Micro Devices',1,160],ARM:['Arm Holdings',1,150],AVGO:['Broadcom',1,220],SMCI:['Super Micro Computer',2,40],PLTR:['Palantir',3,75],AI:['C3.ai',3,28]};
+const KP={ANTHROPIC:'Anthropic',OPENAI:'OpenAI',XAI:'xAI'};
+const TPL=[
+{b:['Signs multi-year GPU capacity contract with a major AI lab','Raises capex guide; new data-center campus approved','Analyst upgrade to Buy on backlog growth'],r:['Debt/equity raise priced; dilution concerns','Analyst cuts target on financing and power constraints'],v:['Hyperscaler capex commentary whipsaws neoclouds','Short report circulates; shares swing']},
+{b:['Beats on data-center revenue; guides above Street','Hyperscaler capex raised for next-gen accelerators','Upgrade on supply ramp and design wins'],r:['Export-control headlines weigh on China exposure','Downgrade on valuation after run-up'],v:['Macro chip news: tariff talks move semis','Options flow spikes ahead of earnings']},
+{b:['Liquid-cooled rack orders surge on AI demand','Pre-announces strong quarterly revenue'],r:['Analyst flags margin compression','Governance overhang resurfaces'],v:['Elevated short interest drives volume spike','Customer concentration debate heats up']},
+{b:['Wins federal / enterprise AI platform contract','Upgrade on commercial customer growth','Partnership with a frontier model lab announced'],r:['Insider selling disclosed','Downgrade on rich multiples'],v:['Model-release headlines shift AI-software sentiment','Retail momentum drives heavy volume']},
+{b:['Funding round at higher valuation reported','Expands compute partnership with a cloud provider','New model release tops benchmarks'],r:['Regulatory scrutiny of model safety / IP reported','Executive departure rumors circulate'],v:['Tender-offer chatter lifts mention volume','IPO speculation intensifies']}];
+const IMP={b:'Bullish',r:'Bearish',v:'High Volatility'};
+function make(sym,priv){const K=priv?null:KN[sym],r=rng(hs(sym+DAY)),sec=K?K[1]:priv?3:hs(sym)%4,base=priv?100*(.9+.2*r()):PX[sym]?PX[sym]:K?K[2]*(.97+.06*r()):20+r()*200;
+ let pct=gz(r)*2.3;if(r()<.25)pct+=(r()<.5?-1:1)*(2+r()*3);
+ const atr=1.5+r()*3+Math.abs(pct)*.4,n=78,sg=atr/100/Math.sqrt(n)*.9,open=base/(1+pct/100),w=[];let a=0;for(let k=0;k<n;k++){a+=gz(r)*sg;w.push(a)}
+ const rvol=.7+r()*1.6+(Math.abs(pct)>3?1.2:0)+(r()<.1?1.5:0),av=priv?4000+r()*9000:1e6+r()*2e7,B=[];let pv=open;
+ for(let k=0;k<n;k++){const c=open*(1+pct/100*(k+1)/n+(w[k]-w[n-1]*(k+1)/n)),hi=Math.max(pv,c)*(1+Math.abs(gz(r))*sg*.4),lo=Math.min(pv,c)*(1-Math.abs(gz(r))*sg*.4),pf=1+1.6*Math.exp(-k/6)+.8*Math.exp(-(n-k)/6);
+  B.push({o:pv,h:hi,l:lo,c,v:av/n*rvol*pf*(.6+.8*r())});pv=c}
+ const e=new Date(Date.now()+(8+r()*62)*864e5),d={sym,priv,name:priv?(KP[sym]||sym):K?K[0]:sym,sec,open,bars:B,rvol,atr,sg,pct,
+  earn:priv?'N/A (private)':e.toLocaleDateString([],{month:'short',day:'numeric'}),cats:[],live:false};
+ const pool=TPL[priv?4:sec],ts0=new Date(DAY+'T09:30:00').getTime(),used=new Set();
+ for(let i=0;i<5;i++){let k=r()<.2?'v':(r()<.65?(pct>=0?'b':'r'):(pct>=0?'r':'b'));const l=pool[k],t=l[Math.floor(r()*l.length)];if(used.has(t))continue;used.add(t);
+  d.cats.push({t:(priv?'':d.sym+': ')+t,imp:IMP[k],ts:ts0+Math.floor(r()*390)*6e4,src:'Simulated'})}
+ derive(d);return d}
+function derive(d){const B=d.bars,n=B.length;let pv=0,vv=0;d.vw=B.map(b=>{pv+=(b.h+b.l+b.c)/3*b.v;vv+=b.v;return pv/vv});d.vol=vv;d.price=B[n-1].c;d.hi=Math.max(...B.map(b=>b.h));d.lo=Math.min(...B.map(b=>b.l));if(!d.live)d.pct=(d.price/d.open-1)*100;d.above=d.price>=d.vw[n-1]}
+// ---------- scene ----------
+const cv=$('c'),rd=new THREE.WebGLRenderer({canvas:cv,antialias:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.1,3000);
+rd.setPixelRatio(Math.min(devicePixelRatio,2));
+const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=3;ctl.maxDistance=900;
+const HOME=new THREE.Vector3(0,70,125);cam.position.copy(HOME);
+function rs(){rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+function tex(f){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');f(x);return new THREE.CanvasTexture(c)}
+const glowT=tex(x=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.15,'rgba(255,255,255,.6)');g.addColorStop(.45,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
+const ringT=tex(x=>{const g=x.createRadialGradient(64,64,44,64,64,62);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
+function cloud(n,fn,size,op){const p=new Float32Array(n*3),c=new Float32Array(n*3),o=[0,0,0,0,0,0];for(let i=0;i<n;i++){fn(o);p.set(o.slice(0,3),3*i);c.set(o.slice(3),3*i)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
+ const m=new THREE.Points(g,new THREE.PointsMaterial({size,vertexColors:true,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(m);return m}
+cloud(16000,o=>{const u=Math.random()*2-1,a=Math.random()*6.283,s=Math.sqrt(1-u*u),R=350+Math.random()*450,b=.4+Math.random()*.6,t=Math.random();o[0]=R*s*Math.cos(a);o[1]=R*u;o[2]=R*s*Math.sin(a);o[3]=b*(.7+.3*t);o[4]=b*.85;o[5]=b*(1-.2*t)},2.2,.75);
+SECT.forEach((s,i)=>{const c=new THREE.Color(s.c);cloud(3000,o=>{const r=6+Math.pow(Math.random(),.8)*88,a=i*1.5708+r*.055+gz(Math.random)*(.1+.2*r/90),h=Math.random();o[0]=r*Math.cos(a);o[1]=gz(Math.random)*(1.4-r/90);o[2]=r*Math.sin(a);const m=.25+.5*h;o[3]=c.r*m+.1;o[4]=c.g*m+.1;o[5]=c.b*m+.1},.7,.55)});
+cloud(2500,o=>{const r=Math.abs(gz(Math.random))*7,a=Math.random()*6.283;o[0]=r*Math.cos(a);o[1]=gz(Math.random)*1.8;o[2]=r*Math.sin(a);o[3]=1;o[4]=.85;o[5]=.6},.8,.6);
+const core=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffd9a0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6}));core.scale.setScalar(40);scene.add(core);
+const SG=new THREE.Group();scene.add(SG);const LBL=$('labels');
+let S=[],MODE='sim',KEY='',sel=null,hv=-1,fl=null,lastSel=new THREE.Vector3(),run=0,ltimer=null;
+const GOLD=new THREE.Color(0xfff2c2),RED=new THREE.Color(0xff2d4a),GRN=new THREE.Color(0x18f08a);
+function pc(p){const u=cl(p/5,-1,1);return GOLD.clone().lerp(u<0?RED:GRN,Math.abs(u))}
+const fm=(v,d=2)=>v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}),fv=v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':v.toFixed(0);
+function build3D(){while(SG.children.length){const g=SG.children.pop();g.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()})}LBL.innerHTML='';
+ const cnt=[0,0,0,0],hits=[],pubs=S.filter(d=>!d.priv);
+ S.forEach((d,i)=>{const g=new THREE.Group(),r=rng(hs(d.sym)+7);d.g=g;d.ph=r();
+  if(d.priv){d.rad=100+r()*14;d.ang=r()*6.283+i;d.spd=.02+r()*.015;d.y=6+r()*10;d.col=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:0xa65bff}));
+   d.tor=new THREE.Mesh(new THREE.TorusGeometry(1.7,.07,8,40),new THREE.MeshBasicMaterial({color:0xffc94d}));d.tor.rotation.x=1.2;g.add(d.tor)}
+  else{const k=cnt[d.sec]++,rr=16+k*10+r()*4,a=d.sec*1.5708+rr*.055;g.position.set(rr*Math.cos(a),(r()-.5)*4,rr*Math.sin(a));d.col=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xffffff}))}
+  g.add(d.col);
+  d.cor=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));g.add(d.cor);
+  d.rg=new THREE.Sprite(new THREE.SpriteMaterial({map:ringT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));g.add(d.rg);
+  d.hit=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({visible:false}));d.hit.userData.d=d;g.add(d.hit);hits.push(d.hit);
+  const l=document.createElement('div');l.className='lb';l.onclick=()=>pick(d);LBL.appendChild(l);d.lb=l;SG.add(g)});
+ S.filter(d=>d.priv).forEach(p=>{const r=rng(hs(p.sym+DAY+'rp'));p.rel=[];const pool=pubs.filter(d=>d.sec<2).concat(pubs);for(let k=0;k<2&&pool.length;k++){const t=pool[Math.floor(r()*pool.length)];if(p.rel.indexOf(t)<0)p.rel.push(t)}
+  const ev=['funding-round chatter lifts AI infrastructure names','compute-partnership headlines spill over to suppliers','model-launch buzz drives sector sympathy'],ts=new Date(DAY+'T09:30:00').getTime()+Math.floor(r()*300)*6e4;
+  p.cats.push({t:'Ripple into '+p.rel.map(d=>d.sym).join(', ')+' tracked on the map',imp:'High Volatility',ts:ts+36e5,src:'Ripple'});
+  p.rel.forEach(t=>t.cats.push({t:'Ripple from '+p.name+': '+ev[Math.floor(r()*3)],imp:r()<.7?'Bullish':'High Volatility',ts,src:'Private AI watch'}));
+  const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(new Float32Array(p.rel.length*6),3));p.ln=new THREE.LineSegments(gm,new THREE.LineBasicMaterial({color:0xc08cff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));p.ln.frustumCulled=false;SG.add(p.ln)});
+ S.forEach(d=>d.cats.sort((a,b)=>b.ts-a.ts));window._hits=hits;vis()}
+function vis(){S.forEach(d=>{const c=pc(d.pct),rd_=(d.priv?1.5:1)*(.7+.65*Math.sqrt(d.rvol));d.R=rd_;
+  if(d.priv){d.cor.material.color.copy(c.clone().lerp(new THREE.Color(0xffc94d),.6))}else{d.col.material.color.copy(c);d.cor.material.color.copy(c)}
+  d.col.scale.setScalar(rd_);d.hit.scale.setScalar(rd_*2.4);d.rg.material.color.copy(c);d.pulse=Math.abs(d.pct)>3||d.atr>5;
+  d.lb.textContent=(d.priv?'◆ ':'')+d.sym+' '+(d.pct>=0?'+':'')+d.pct.toFixed(1)+'%';d.lb.style.color='#'+(d.priv?new THREE.Color(0xd9b8ff):c).getHexString();d.lb.style.border='1px solid '+(d.priv?'rgba(255,201,77,.6)':'transparent')});
+ if(sel)hud()}
+// ---------- HUD ----------
+function pick(d){sel=d;$('hud').classList.remove('hide');hud(true);chart();const p=d.g.position,o=new THREE.Vector3(p.x,0,p.z);if(o.length()<.1)o.set(0,0,1);o.normalize().multiplyScalar(d.R*5+6).add(new THREE.Vector3(0,d.R*2+2,0));fly(()=>d.g.position,o)}
+function fly(get,off){fl={s:performance.now(),dur:1500,c0:cam.position.clone(),t0:ctl.target.clone(),get,off}}
+function hud(full){const d=sel;if(!d)return;const up=d.pct>=0,col=up?'var(--up)':'var(--dn)';
+ $('hn').textContent=d.name;$('hs').textContent=d.sym+' · '+(d.priv?'Private AI · Halo Node':SECT[d.sec].n);
+ $('hp').textContent=(d.priv?'Buzz ':'$')+fm(d.price);const h=$('hc');h.textContent=(up?'▲ +':'▼ ')+d.pct.toFixed(2)+'%';h.style.color=col;
+ $('rl').textContent=fm(d.lo);$('rh').textContent=fm(d.hi);$('rm').style.left=cl((d.price-d.lo)/(d.hi-d.lo||1)*100,0,100)+'%';
+ const G=[[d.priv?'Mentions vs avg':'RVOL',d.rvol.toFixed(2)+'×'],[d.priv?'vs avg buzz':'VWAP',(d.above?'Above ':'Below ')+(d.priv?'':'$'+fm(d.vw[d.vw.length-1]))],[d.priv?'Funding/IPO':'Next earnings',d.earn],[d.priv?'Mentions 24h':'Volume',fv(d.vol)],['Day range',d.atr.toFixed(1)+'%'],['Data',d.live?(d.src||'LIVE quote'):'SIMULATED']];
+ $('gr').innerHTML=G.map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+ if(full||d._cn!==d.cats.length){d._cn=d.cats.length;$('cf').innerHTML=d.cats.map(c=>{const k=c.imp==='Bullish'?'Bullish':c.imp==='Bearish'?'Bearish':c.imp==='News'?'News':'HV',tm=new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),t=esc(c.t);
+  return `<div class="cf"><span class="${k}">${c.imp}</span><small class="m">${tm} · ${esc(c.src||'')}</small><div>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit">${t}</a>`:t}</div></div>`}).join('')||'<div class="m">No catalysts available.</div>'}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chart(){const d=sel;if(!d)return;const c=$('ch'),dp=devicePixelRatio||1,w=c.clientWidth,h=150;c.width=w*dp;c.height=h*dp;const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);
+ const B=d.bars,n=B.length,ph=108;let lo=Math.min(...B.map(b=>b.l),...d.vw),hi=Math.max(...B.map(b=>b.h),...d.vw);const pd=(hi-lo)*.08||1;lo-=pd;hi+=pd;
+ const X=i=>6+(w-12)*i/(n-1),Y=v=>8+ph*(1-(v-lo)/(hi-lo)),up=d.pct>=0,lc=up?'#18f08a':'#ff2d4a',mv=Math.max(...B.map(b=>b.v));
+ B.forEach((b,i)=>{x.fillStyle=b.c>=b.o?'rgba(24,240,138,.3)':'rgba(255,45,74,.3)';const bh=28*b.v/mv;x.fillRect(X(i)-1,h-bh-2,2,bh)});
+ const gr=x.createLinearGradient(0,0,0,ph);gr.addColorStop(0,up?'rgba(24,240,138,.28)':'rgba(255,45,74,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');
+ x.beginPath();B.forEach((b,i)=>i?x.lineTo(X(i),Y(b.c)):x.moveTo(X(i),Y(b.c)));x.strokeStyle=lc;x.lineWidth=1.6;x.stroke();x.lineTo(X(n-1),8+ph);x.lineTo(X(0),8+ph);x.fillStyle=gr;x.fill();
+ x.beginPath();d.vw.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.setLineDash([4,3]);x.strokeStyle='#ffc94d';x.lineWidth=1;x.stroke();x.setLineDash([]);
+ x.fillStyle='#8f9bc8';x.font='10px system-ui';x.fillText('— price   - - VWAP',8,12);
+ const i=hv>=0?hv:n-1;if(hv>=0){x.strokeStyle='rgba(255,255,255,.4)';x.beginPath();x.moveTo(X(i),6);x.lineTo(X(i),h);x.stroke()}
+ x.fillStyle='#fff';x.beginPath();x.arc(X(i),Y(B[i].c),3,0,6.283);x.fill();
+ const m=570+5*i,hh=Math.floor(m/60),mm=m%60;$('ct').textContent=`${hh}:${String(mm).padStart(2,'0')} · ${fm(B[i].c)} · VWAP ${fm(d.vw[i])} · vol ${fv(B[i].v)}`+(d.live?' · chart modeled to live quote':'')}
+$('ch').addEventListener('pointermove',e=>{const r=e.target.getBoundingClientRect();hv=cl(Math.round((e.clientX-r.left-6)/(r.width-12)*77),0,77);chart()});
+$('ch').addEventListener('pointerleave',()=>{hv=-1;chart()});
+// ---------- interaction ----------
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let dn=null;
+cv.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,cam);const h=ray.intersectObjects(window._hits||[])[0];if(h)pick(h.object.userData.d)});
+$('hx').onclick=()=>{sel=null;$('hud').classList.add('hide')};
+$('br').onclick=()=>fly(()=>new THREE.Vector3(),HOME);
+$('bs').onclick=()=>$('set').classList.toggle('hide');
+$('mS').onclick=()=>setMode('sim');$('mL').onclick=()=>setMode('live');$('mA').onclick=()=>setMode('av');$('ap').onclick=()=>setMode(MODE);
+function stat(s){$('stat').textContent=s}
+function setMode(m){if(m==='live'&&!$('key').value.trim()){stat('Paste a Finnhub API key first. Staying in Simulated mode.');m='sim'}
+ MODE=m;KEY=$('key').value.trim();$('mS').classList.toggle('on',m==='sim');$('mL').classList.toggle('on',m==='live');$('mA').classList.toggle('on',m==='av');$('mb').textContent=m==='live'?'LIVE API MODE':m==='av'?'ALPHA VANTAGE':'SIMULATED INTRADAY';$('mb').style.color=m==='sim'?'var(--gd)':'var(--up)';
+ run++;clearTimeout(ltimer);stopAV();save();rebuild();if(m==='live'){stat('Connecting to Finnhub…');liveCycle(run)}else if(m==='av')startAV(run);else stat('Simulated mode: seeded intraday data, ticking every 2s.')}
+function save(){try{localStorage.setItem('aigx',JSON.stringify({k:$('key').value,p:$('pub').value,v:$('prv').value}))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem('aigx')||'{}');$('key').value=o.k||'';$('pub').value=o.p||'NBIS, NVDA, MSFT, PLTR, AMD, SMCI, ARM, AI, CRWV, AVGO';$('prv').value=o.v||'ANTHROPIC, OPENAI, XAI'}catch(e){$('pub').value='NBIS, NVDA, MSFT, PLTR, AMD, SMCI, ARM, AI, CRWV, AVGO';$('prv').value='ANTHROPIC, OPENAI, XAI'}}
+const parse=s=>[...new Set(s.toUpperCase().split(/[^A-Z0-9.\-]+/).filter(x=>x&&x.length<=8))].slice(0,30);
+function rebuild(){const raw=$('pub').value.toUpperCase();PX={};raw.replace(/([A-Z0-9.\-]+)\s*[:=]\s*(\d+\.?\d*)/g,(m,s,p)=>(PX[s]=+p,m));const pb=parse(raw.replace(/[:=]\s*\d+\.?\d*/g,'')),pv=parse($('prv').value).filter(x=>pb.indexOf(x)<0);S=pb.map(s=>make(s,false)).concat(pv.map(s=>make(s,true)));if(sel)sel=S.find(d=>d.sym===sel.sym&&d.priv===sel.priv)||null;build3D();if(sel)pick(sel);else $('hud').classList.add('hide')}
+// ---------- live API ----------
+async function jget(p){const r=await fetch('https://finnhub.io/api/v1/'+p+'&token='+encodeURIComponent(KEY));if(r.status===429)throw{code:429};if(r.status===401||r.status===403)throw{code:401};if(!r.ok)throw{code:r.status};return r.json()}
+function fail(e,id){if(e.code===429){stat('Rate limited by Finnhub. Pausing 60s…');return 60000}
+ if(e.code===401){stat('Invalid or unauthorized API key. Back to Simulated mode.');setTimeout(()=>run===id&&setMode('sim'),0);return-1}
+ if(!e.code){stat('Network request to finnhub.io was blocked or failed (hosted previews may block it; open this file locally). Using simulated data.');setTimeout(()=>run===id&&setMode('sim'),0);return-1}return 0}
+function cls(t){return/downgrade|miss|plunge|drop|fall|probe|lawsuit|cut|ban|restrict|warn|short|sell-?off|slump/i.test(t)?'Bearish':/beat|surge|soar|jump|upgrade|record|win|deal|partnership|raise|expand|rally|buy|boost/i.test(t)?'Bullish':'News'}
+async function liveCycle(id){const pubs=S.filter(d=>!d.priv);let ok=0;
+ for(const d of pubs){if(run!==id)return;try{const q=await jget('quote?symbol='+d.sym);if(q&&q.c>0){const B=d.bars,f=q.c/B[B.length-1].c;B.forEach(b=>{b.o*=f;b.h*=f;b.l*=f;b.c*=f});d.open=q.o||B[0].o;d.live=true;derive(d);d.hi=q.h||d.hi;d.lo=q.l||d.lo;d.pct=q.dp!=null?q.dp:(q.c/(q.pc||q.c)-1)*100;ok++;vis();if(sel===d)chart()}await sleep(450)}catch(e){const w=fail(e,id);if(w<0)return;if(w)await sleep(w)}}
+ stat(`Live quotes updated for ${ok}/${pubs.length} tickers. Loading news (rate-limited)…`);
+ const to=new Date().toISOString().slice(0,10),fr=new Date(Date.now()-3*864e5).toISOString().slice(0,10);
+ for(const d of pubs){if(run!==id)return;try{const n=await jget(`company-news?symbol=${d.sym}&from=${fr}&to=${to}`);if(Array.isArray(n)&&n.length){const keep=d.cats.filter(c=>c.src==='Private AI watch');d.cats=n.slice(0,8).map(a=>({t:a.headline||'',imp:cls(a.headline||''),ts:(a.datetime||0)*1e3,src:a.source||'News',url:/^https?:/.test(a.url||'')?a.url:''})).concat(keep).sort((a,b)=>b.ts-a.ts);if(sel===d)hud(true)}await sleep(1100)}catch(e){const w=fail(e,id);if(w<0)return;if(w)await sleep(w)}}
+ stat(`Live data refreshed ${new Date().toLocaleTimeString()}. Next refresh in 60s. Free tier has no intraday candles, so charts are modeled.`);ltimer=setTimeout(()=>liveCycle(id),60000)}
+let unw=[];function stopAV(){unw.forEach(f=>{try{f()}catch(e){}});unw=[]}
+const AVS='Alpha Vantage MCP Server';
+function avErr(e){const c=e&&e.code;stat(c==='needs_reauth'||c==='server_not_connected'?'Alpha Vantage connector is not connected or needs re-authorizing. Reconnect it in your Claude connector settings.':c==='approval_required'||c==='not_granted'?'Permission to use the Alpha Vantage connector was not granted. Reload and allow it when prompted.':c==='blocked_by_policy'?'Your organization blocks this connector.':c==='tool_error'?'Alpha Vantage returned an error: '+String(e.message||'').slice(0,140):'Alpha Vantage connector error ('+(c||'unknown')+'). Keeping the last data.')}
+function applyAV(d,res){let p=res&&res.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}const q=p&&p['Global Quote'];
+ if(!q||!q['05. price']){const m=p&&(p.Information||p.Note||p['Error Message']);stat('Alpha Vantage: '+(m?String(m).slice(0,170):'no quote returned for '+d.sym)+' (using simulated data for '+d.sym+')');return}
+ const px=+q['05. price'],B=d.bars,f=px/B[B.length-1].c;if(!(px>0))return;B.forEach(b=>{b.o*=f;b.h*=f;b.l*=f;b.c*=f});d.open=+q['02. open']||B[0].o;d.live=true;d.src='Alpha Vantage';derive(d);d.hi=+q['03. high']||d.hi;d.lo=+q['04. low']||d.lo;d.vol=+q['06. volume']||d.vol;d.pct=parseFloat(q['10. change percent']);if(isNaN(d.pct))d.pct=(px/(+q['08. previous close']||px)-1)*100;
+ d.day=q['07. latest trading day'];vis();if(sel===d){chart();hud()}
+ const n=S.filter(x=>x.src==='Alpha Vantage').length;stat(`Alpha Vantage quotes: ${n}/${S.filter(x=>!x.priv).length} tickers · trading day ${d.day} · updated ${new Date().toLocaleTimeString()} · refreshes about every 60s (free keys have tight limits). Charts are modeled; catalysts are simulated.`)}
+async function startAV(id){stat('Connecting to Alpha Vantage connector…');let mcp=null;try{mcp=await claude.use('mcp')}catch(e){}
+ if(run!==id)return;if(!mcp){setMode('sim');stat('Connector access is not available in this view. Open the artifact on claude.ai. Using simulated data.');return}
+ S.filter(d=>!d.priv).forEach(d=>{try{unw.push(mcp.watchTool(AVS,'GLOBAL_QUOTE',{symbol:d.sym,datatype:'json'},ev=>{if(run!==id)return;if(ev.type==='error')avErr(ev.error);else applyAV(d,ev.result)},{refetchInterval:60000}))}catch(e){avErr(e)}})}
+setInterval(()=>{if(MODE!=='sim')return;S.forEach(d=>{const b=d.bars[d.bars.length-1],c=b.c*(1+gz(Math.random)*d.sg*.25);b.c=c;b.h=Math.max(b.h,c);b.l=Math.min(b.l,c);b.v*=1.01;derive(d)});vis();if(sel)chart()},2000);
+// ---------- frame ----------
+const _v=new THREE.Vector3();let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.1),t=now/1000;last=now;
+ for(const d of S){if(d.priv){d.ang+=dt*d.spd;d.g.position.set(d.rad*Math.cos(d.ang),d.y,d.rad*Math.sin(d.ang));d.tor.rotation.z+=dt*.8;d.col.rotation.y+=dt}
+  d.cor.scale.setScalar(d.R*(d.priv?9:7)*(1+.08*Math.sin(t*2+d.ph*6)));
+  if(d.pulse){const u=(t*.55+d.ph)%1;d.rg.scale.setScalar(d.R*(2+9*u));d.rg.material.opacity=(1-u)*.85}else d.rg.material.opacity=0;
+  if(d.ln){const a=d.ln.geometry.attributes.position;d.rel.forEach((r,i)=>{a.array.set([d.g.position.x,d.g.position.y,d.g.position.z,r.g.position.x,r.g.position.y,r.g.position.z],i*6)});a.needsUpdate=true;d.ln.material.opacity=.3+.3*Math.sin(t*2)}}
+ if(fl){const u=Math.min(1,(now-fl.s)/fl.dur),e=u*u*(3-2*u),T=fl.get();ctl.target.lerpVectors(fl.t0,T,e);cam.position.lerpVectors(fl.c0,_v.copy(T).add(fl.off),e);if(u>=1){lastSel.copy(T);fl=null}}
+ else if(sel){const p=sel.g.position;cam.position.add(_v.copy(p).sub(lastSel));ctl.target.copy(p);lastSel.copy(p)}
+ ctl.update();
+ const W=innerWidth,Hh=innerHeight;for(const d of S){_v.copy(d.g.position).project(cam);const l=d.lb;if(_v.z>1||Math.abs(_v.x)>1.1||Math.abs(_v.y)>1.1){l.style.display='none';continue}
+  l.style.display='block';const px=d.R*Hh/(2*Math.tan(.48)*Math.max(.1,cam.position.distanceTo(d.g.position)));l.style.transform=`translate(${(_v.x*.5+.5)*W+Math.min(40,px)+8}px,${(-_v.y*.5+.5)*Hh-8}px)`}
+ rd.render(scene,cam)}
+// ===== real-data overrides (later declarations replace the simulated versions above) =====
+const nz=v=>v!=null&&isFinite(v);
+function neutralPriv(){S.forEach(p=>{if(p.priv&&!p.live){p.live=true;p.src='Finnhub news';p.cats=[{t:'Private company: no market data. Headlines load in Live API (Finnhub) mode.',imp:'News',ts:Date.now(),src:'Info'}];p.pct=0;p.price=0;p.vol=0;p.rv=null;p.rvol=1;p.atr=0;p.hi=p.lo=p.open=0;if(p.ln)p.ln.visible=false}})}
+function setQuote(d,o){if(!d.liveInit){d.liveInit=1;d.cats=[{t:'Real headlines load in Live API (Finnhub) mode.',imp:'News',ts:Date.now(),src:'Info'}];d.earn='n/a';d.rv=null;d.rvol=1;d.vol=null}
+ d.live=true;d.src=o.src;d.price=o.c;d.open=o.o||o.c;d.hi=o.h||o.c;d.lo=o.l||o.c;d.pc=o.pc;d.pct=nz(o.dp)?o.dp:(o.pc?(o.c/o.pc-1)*100:0);d.atr=o.pc?Math.max(0,(d.hi-d.lo)/o.pc*100):0;if(nz(o.v)&&!d.real)d.vol=o.v;if(!d.real)d.vw=[]}
+function useCandles(d,cd){const n=cd.t.length,day=k=>new Date(cd.t[k]*1e3).toDateString(),ld=day(n-1),B=[];for(let k=0;k<n;k++)if(day(k)===ld)B.push({t:cd.t[k]*1e3,o:cd.o[k],h:cd.h[k],l:cd.l[k],c:cd.c[k],v:cd.v[k]});
+ if(B.length<3)return;let pv=0,vv=0;d.vw=B.map(b=>{pv+=(b.h+b.l+b.c)/3*b.v;vv+=b.v;return vv?pv/vv:b.c});d.bars=B;d.vol=vv;d.real=true;d.rv=d.avgV?vv/(d.avgV*Math.min(1,B.length*5/390)):null;d.rvol=d.rv||1}
+function vis(){S.forEach(d=>{const pv=d.priv&&d.live,c=pc(pv?0:d.pct),rd_=(d.priv?1.5:1)*(.7+.65*Math.sqrt(d.rvol||1));d.R=rd_;
+ if(d.priv)d.cor.material.color.copy(c.clone().lerp(new THREE.Color(0xffc94d),.6));else{d.col.material.color.copy(c);d.cor.material.color.copy(c)}
+ d.col.scale.setScalar(rd_);d.hit.scale.setScalar(rd_*2.4);d.rg.material.color.copy(c);d.pulse=!pv&&(Math.abs(d.pct)>3||d.atr>5);
+ d.lb.textContent=pv?'◆ '+d.sym+' · '+d.cats.length+' news':(d.priv?'◆ ':'')+d.sym+' '+(d.pct>=0?'+':'')+d.pct.toFixed(1)+'%';d.lb.style.color='#'+(d.priv?new THREE.Color(0xd9b8ff):c).getHexString();d.lb.style.border='1px solid '+(d.priv?'rgba(255,201,77,.6)':'transparent')});if(sel)hud()}
+function hud(full){const d=sel;if(!d)return;const pv=d.priv&&d.live,lv=d.live,up=d.pct>=0,na='n/a',vwl=d.vw&&d.vw.length?d.vw[d.vw.length-1]:null;
+ $('hn').textContent=d.name;$('hs').textContent=d.sym+' · '+(d.priv?'Private AI · Halo Node':SECT[d.sec].n)+(d.ind?' · '+d.ind:'');
+ $('hp').textContent=pv?d.cats.length+' headlines':(d.priv?'Buzz ':'$')+fm(d.price);const h=$('hc');h.textContent=pv?'private – no price':(up?'▲ +':'▼ ')+d.pct.toFixed(2)+'%';h.style.color=pv?'var(--mu)':up?'var(--up)':'var(--dn)';
+ $('rl').textContent=pv?'':fm(d.lo);$('rh').textContent=pv?'':fm(d.hi);$('rm').style.left=pv?'50%':cl((d.price-d.lo)/(d.hi-d.lo||1)*100,0,100)+'%';
+ const rvS=lv?(d.rv?d.rv.toFixed(2)+'×':na):d.rvol.toFixed(2)+'×',vwS=lv?(vwl?(d.price>=vwl?'Above ':'Below ')+'$'+fm(vwl):na):(d.above?'Above ':'Below ')+(d.priv?'':'$'+fm(vwl)),volS=lv&&!d.vol?na:fv(d.vol);
+ const G=pv?[['Headlines',d.cats.length],['Source','Finnhub news'],['Price','Private co.'],['Earnings','N/A'],['Data','News only'],['Market data','None']]:[[d.priv?'Mentions vs avg':'RVOL',rvS],[d.priv?'vs avg buzz':'VWAP',vwS],[d.priv?'Funding/IPO':'Next earnings',d.earn],[d.priv?'Mentions 24h':'Volume',volS],['Day range',d.atr.toFixed(1)+'%'],['Data',lv?(d.src||'LIVE')+(d.real?' + candles':''):'SIMULATED']];
+ $('gr').innerHTML=G.map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('');
+ if(full||d._cn!==d.cats.length){d._cn=d.cats.length;$('cf').innerHTML=d.cats.map(c=>{const k=c.imp==='Bullish'?'Bullish':c.imp==='Bearish'?'Bearish':c.imp==='News'?'News':'HV',tm=new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),t=esc(c.t);
+  return `<div class="cf"><span class="${k}">${c.imp}</span><small class="m">${tm} · ${esc(c.src||'')}</small><div>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit">${t}</a>`:t}</div></div>`}).join('')||'<div class="m">No catalysts available.</div>'}}
+function chart(){const d=sel;if(!d)return;const c=$('ch'),dp=devicePixelRatio||1,w=c.clientWidth,h=150;c.width=w*dp;c.height=h*dp;const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);
+ if(d.live&&!d.real){x.fillStyle='#8f9bc8';x.font='12px system-ui';x.textAlign='center';(d.priv?['Private company: no price chart']:['No real intraday candles for this ticker','Free Finnhub / Alpha Vantage plans do not include them','Showing the real quote and day range only']).forEach((s,i)=>x.fillText(s,w/2,55+i*18));$('ct').textContent='';return}
+ const B=d.bars,n=B.length,ph=108;let lo=Math.min(...B.map(b=>b.l),...d.vw),hi=Math.max(...B.map(b=>b.h),...d.vw);const pd=(hi-lo)*.08||1;lo-=pd;hi+=pd;
+ const X=i=>6+(w-12)*i/(n-1),Y=v=>8+ph*(1-(v-lo)/(hi-lo)),up=d.pct>=0,lc=up?'#18f08a':'#ff2d4a',mv=Math.max(...B.map(b=>b.v));
+ B.forEach((b,i)=>{x.fillStyle=b.c>=b.o?'rgba(24,240,138,.3)':'rgba(255,45,74,.3)';const bh=28*b.v/mv;x.fillRect(X(i)-1,h-bh-2,2,bh)});
+ const gr=x.createLinearGradient(0,0,0,ph);gr.addColorStop(0,up?'rgba(24,240,138,.28)':'rgba(255,45,74,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');
+ x.beginPath();B.forEach((b,i)=>i?x.lineTo(X(i),Y(b.c)):x.moveTo(X(i),Y(b.c)));x.strokeStyle=lc;x.lineWidth=1.6;x.stroke();x.lineTo(X(n-1),8+ph);x.lineTo(X(0),8+ph);x.fillStyle=gr;x.fill();
+ x.beginPath();d.vw.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.setLineDash([4,3]);x.strokeStyle='#ffc94d';x.lineWidth=1;x.stroke();x.setLineDash([]);
+ x.textAlign='left';x.fillStyle='#8f9bc8';x.font='10px system-ui';x.fillText('— price   - - VWAP',8,12);
+ const i=hv>=0?Math.round(hv/77*(n-1)):n-1;if(hv>=0){x.strokeStyle='rgba(255,255,255,.4)';x.beginPath();x.moveTo(X(i),6);x.lineTo(X(i),h);x.stroke()}
+ x.fillStyle='#fff';x.beginPath();x.arc(X(i),Y(B[i].c),3,0,6.283);x.fill();
+ const m=570+5*i,tm=B[i].t?new Date(B[i].t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+ $('ct').textContent=`${tm} · ${fm(B[i].c)} · VWAP ${fm(d.vw[i])} · vol ${fv(B[i].v)}`+(d.real?' · real candles':'')}
+function applyAV(d,res){let p=res&&res.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}const q=p&&p['Global Quote'];
+ if(!q||!q['05. price']){const m=p&&(p.Information||p.Note||p['Error Message']);stat('Alpha Vantage: '+(m?String(m).slice(0,170):'no quote returned for '+d.sym)+' ('+d.sym+' not updated)');return}
+ neutralPriv();setQuote(d,{c:+q['05. price'],o:+q['02. open'],h:+q['03. high'],l:+q['04. low'],pc:+q['08. previous close'],dp:parseFloat(q['10. change percent']),v:+q['06. volume'],src:'Alpha Vantage'});d.day=q['07. latest trading day'];vis();if(sel===d){chart();hud(true)}
+ const n=S.filter(x=>x.src==='Alpha Vantage').length;stat(`Alpha Vantage real quotes: ${n}/${S.filter(x=>!x.priv).length} · trading day ${d.day} · updated ${new Date().toLocaleTimeString()}. Everything not from the quote shows n/a (no free intraday candles, news or earnings here).`)}
+async function liveCycle(id){const pubs=S.filter(d=>!d.priv);let ok=0;neutralPriv();
+ const call=async p=>{try{const r=await jget(p);await sleep(1100);return r}catch(e){const w=fail(e,id);if(w<0)throw 'stop';if(w)await sleep(w);return null}};
+ try{for(const d of pubs){if(run!==id)return;const q=await call('quote?symbol='+d.sym);if(q&&q.c>0){setQuote(d,{c:q.c,o:q.o,h:q.h,l:q.l,pc:q.pc,dp:q.dp,src:'Finnhub'});ok++;vis();if(sel===d){chart();hud(true)}}}
+ stat(`Real quotes: ${ok}/${pubs.length}. Loading profiles, earnings, volume averages, candles and news…`);
+ const to=new Date().toISOString().slice(0,10),fr=new Date(Date.now()-3*864e5).toISOString().slice(0,10),t1=new Date(Date.now()+120*864e5).toISOString().slice(0,10);let cdOk=0;
+ for(const d of pubs){if(run!==id)return;if(!d.enr){d.enr=1;const pr=await call('stock/profile2?symbol='+d.sym);if(pr&&pr.name){d.name=pr.name;d.ind=pr.finnhubIndustry||''}
+  const ec=await call(`calendar/earnings?from=${to}&to=${t1}&symbol=${d.sym}`),e0=ec&&ec.earningsCalendar&&ec.earningsCalendar[0];d.earnTs=e0?new Date(e0.date+'T12:00:00').getTime():0;d.earn=e0?new Date(e0.date+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'}):'Not scheduled';
+  const mt=await call('stock/metric?symbol='+d.sym+'&metric=all');if(mt&&mt.metric)d.avgV=(mt.metric['10DayAverageTradingVolume']||0)*1e6||null;const rc=await call('stock/recommendation?symbol='+d.sym);if(Array.isArray(rc)&&rc[0])d.rec=rc[0]}
+  const tn=Math.floor(Date.now()/1e3),cd=await call(`stock/candle?symbol=${d.sym}&resolution=5&from=${tn-5*86400}&to=${tn}`);if(cd&&cd.s==='ok'&&cd.t&&cd.t.length){useCandles(d,cd);cdOk++}
+  const n=await call(`company-news?symbol=${d.sym}&from=${fr}&to=${to}`);if(Array.isArray(n))d.cats=n.slice(0,10).map(a=>({t:a.headline||'',imp:cls(a.headline||''),ts:(a.datetime||0)*1e3,src:a.source||'News',url:/^https?:/.test(a.url||'')?a.url:''})).sort((a,b)=>b.ts-a.ts);
+  vis();if(sel===d){chart();hud(true)}}
+ const gn=await call('news?category=general');if(Array.isArray(gn))S.filter(p=>p.priv).forEach(p=>{const nm_=KP[p.sym]||p.sym,re=new RegExp('(^|[^a-z])'+nm_.replace(/[^a-z0-9]/gi,'')+'([^a-z]|$)','i');
+  p.cats=gn.filter(a=>re.test((a.headline||'')+' '+(a.summary||''))).slice(0,10).map(a=>({t:a.headline||'',imp:cls(a.headline||''),ts:(a.datetime||0)*1e3,src:a.source||'News',url:/^https?:/.test(a.url||'')?a.url:''}));p.rvol=1+p.cats.length/3});
+ vis();if(sel)hud(true);
+ stat(`Real data refreshed ${new Date().toLocaleTimeString()}: quotes, news, earnings dates${cdOk?', intraday candles for '+cdOk+' tickers':''}. ${cdOk?'':'Intraday candles are not on the free Finnhub plan, so charts, VWAP and RVOL show n/a. '}Private AI nodes show only matching headlines. Next refresh in 60s.`);schedNext(id)}catch(e){if(e!=='stop')stat('Live refresh failed: '+(e&&e.message||e))}}
+// ===== v3: persistence, auto-refresh, radar/halo, consensus, touch =====
+let AUTO=false,SAVED={};
+function load(){try{SAVED=JSON.parse(localStorage.getItem('aigx')||'{}')}catch(e){SAVED={}}$('key').value=SAVED.k||'';$('pub').value=SAVED.p||'NBIS, NVDA, MSFT, PLTR, AMD, SMCI, ARM, AI, CRWV, AVGO';$('prv').value=SAVED.v||'ANTHROPIC, OPENAI, XAI';AUTO=!!SAVED.a}
+function save(){try{localStorage.setItem('aigx',JSON.stringify({k:$('key').value.trim(),p:$('pub').value,v:$('prv').value,m:MODE,a:AUTO}))}catch(e){}}
+['key','pub','prv'].forEach(i=>$(i).addEventListener('input',save));
+function mktOpen(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date()),g=k=>p.find(x=>x.type===k).value,m=(+g('hour')%24)*60+(+g('minute')),w=g('weekday');return w!=='Sat'&&w!=='Sun'&&m>=570&&m<960}
+function autoBtn(){$('mR').textContent='⟳ Auto 30s: '+(AUTO?'on':'off');$('mR').classList.toggle('on',AUTO)}
+function schedNext(id){clearTimeout(ltimer);ltimer=AUTO?setTimeout(()=>autoTick(id,0),30000):setTimeout(()=>liveCycle(id),60000)}
+async function autoTick(id,n){if(run!==id||MODE!=='live')return;if(!AUTO)return schedNext(id);
+ if(!mktOpen()){stat('Market closed (US, 9:30-16:00 ET weekdays; holidays not detected). Auto-refresh is waiting and keeps the last data.');ltimer=setTimeout(()=>autoTick(id,n),30000);return}
+ if(++n>=10)return liveCycle(id);let ok=0;
+ for(const d of S.filter(x=>!x.priv&&x.liveInit)){if(run!==id)return;try{const q=await jget('quote?symbol='+d.sym);if(q&&q.c>0){setQuote(d,{c:q.c,o:q.o,h:q.h,l:q.l,pc:q.pc,dp:q.dp,src:'Finnhub'});ok++}await sleep(300)}catch(e){const w=fail(e,id);if(w<0)return;if(w){await sleep(w);break}}}
+ vis();if(sel)chart();stat(`Auto-refresh ${new Date().toLocaleTimeString()}: ${ok} quotes updated (every 30s while the market is open; news and candles refresh every ~5 min).`);ltimer=setTimeout(()=>autoTick(id,n),30000)}
+$('mR').onclick=()=>{AUTO=!AUTO;save();autoBtn();if(MODE==='live'){schedNext(run);stat(AUTO?'Auto-refresh on: quotes every 30s while US markets are open.':'Auto-refresh off: full refresh every 60s.')}else stat(AUTO?'Auto-refresh will start when you switch to Live API mode.':'Auto-refresh off.')};
+// consensus bars
+function recUI(d){const el=$('rec');if(!el||!d)return;if(d.priv){el.innerHTML='';return}
+ if(!d.rec){el.innerHTML=`<div class='m' style='font-size:11px;margin:4px 0'>Analyst consensus: ${d.live?'n/a':'loads in Live API mode'}</div>`;return}
+ const r=d.rec,B=(r.strongBuy||0)+(r.buy||0),Hh=r.hold||0,Se=(r.sell||0)+(r.strongSell||0),T=B+Hh+Se||1,sc=(5*(r.strongBuy||0)+4*(r.buy||0)+3*Hh+2*(r.sell||0)+(r.strongSell||0))/T,lab=sc>=4.2?'Strong Buy':sc>=3.4?'Buy':sc>=2.6?'Hold':sc>=1.8?'Sell':'Strong Sell';
+ const row=(n,v,c)=>`<div style='display:grid;grid-template-columns:34px 1fr 62px;gap:6px;align-items:center;font-size:11px;margin:3px 0'><span class='m'>${n}</span><div style='height:8px;border-radius:4px;background:rgba(255,255,255,.07)'><div style='width:${v/T*100}%;height:100%;border-radius:4px;background:${c}'></div></div><span>${v} (${Math.round(v/T*100)}%)</span></div>`;
+ el.innerHTML=`<div style='margin:6px 0'><b style='font-size:12px'>Wall Street consensus: ${lab}</b> <small class='m'>${esc(r.period||'')} · ${T} analysts</small>${row('Buy',B,'#18f08a')}${row('Hold',Hh,'#ffc94d')}${row('Sell',Se,'#ff2d4a')}</div>`}
+{const h0=hud;hud=function(f){h0(f);recUI(sel)}}
+// radar ring (news <24h) and gold halo (earnings <14d)
+let _dt=0;
+function decorLoop(now){requestAnimationFrame(decorLoop);const t=now/1000,ms=Date.now(),upd=ms-_dt>1000;if(upd)_dt=ms;
+ for(const d of S){if(!d.g)continue;if(!d.dr){const mk=(tx,col)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,color:col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));d.g.add(s);return s};d.dr={r1:mk(ringT,0x4ad8ff),r2:mk(ringT,0x4ad8ff),h:mk(glowT,0xffc94d),h2:mk(ringT,0xffc94d)}}
+  if(upd){d.n24=!!(d.live&&d.cats.some(c=>c.ts&&c.src!=='Info'&&c.src!=='Simulated'&&c.src!=='Ripple'&&c.src!=='Private AI watch'&&ms-c.ts<864e5&&c.ts<=ms+36e5));d.eSoon=!!(!d.priv&&d.live&&d.earnTs>0&&d.earnTs-ms<14*864e5&&d.earnTs-ms>-864e5)}
+  const R=d.R||1,x=d.dr;
+  if(d.n24){const u=(t*.8+d.ph)%1,v=(u+.5)%1;x.r1.scale.setScalar(R*(2+8*u));x.r1.material.opacity=(1-u)*.9;x.r2.scale.setScalar(R*(2+8*v));x.r2.material.opacity=(1-v)*.9}else{x.r1.material.opacity=0;x.r2.material.opacity=0}
+  if(d.eSoon){x.h.scale.setScalar(R*(10+1.5*Math.sin(t*2.2)));x.h.material.opacity=.55;x.h2.scale.setScalar(R*3.4);x.h2.material.opacity=.9}else{x.h.material.opacity=0;x.h2.material.opacity=0}}}
+// touch smoothness
+ctl.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};ctl.screenSpacePanning=true;ctl.rotateSpeed=.65;ctl.panSpeed=.9;ctl.zoomSpeed=.9;ctl.dampingFactor=.09;
+if(matchMedia('(pointer:coarse)').matches){rd.setPixelRatio(Math.min(devicePixelRatio,1.5));rs()}
+{const s=document.createElement('style');s.textContent='canvas#c{touch-action:none;-webkit-touch-callout:none}html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none}.lb{will-change:transform;touch-action:none}#hud{-webkit-overflow-scrolling:touch}@media(pointer:coarse){.lb{pointer-events:none}button{min-height:36px}}@media(max-width:700px){#hud{height:58dvh}}';document.head.appendChild(s)}
+['gesturestart','gesturechange'].forEach(k=>document.addEventListener(k,e=>e.preventDefault()));
+Object.defineProperty(window,'_hits',{get:()=>[],set:()=>{},configurable:true});
+function tapPick(x,y,touch){let best=null,bd=1e9;const W=innerWidth,Hh=innerHeight,f=Hh/(2*.5206),lim=touch?40:22;for(const d of S){_v.copy(d.g.position).project(cam);if(_v.z>1||_v.z<-1)continue;const sx=(_v.x+1)/2*W,sy=(1-_v.y)/2*Hh,r=(d.R||1)*f/Math.max(.1,cam.position.distanceTo(d.g.position)),dd=Math.hypot(sx-x,sy-y)-r;if(dd<lim&&dd<bd){bd=dd;best=d}}if(best)pick(best)}
+(function(){const P=new Map();let multi=false;cv.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()});if(P.size>1)multi=true});
+ const end=(e,tap)=>{const s=P.get(e.pointerId);P.delete(e.pointerId);if(P.size)return;const m=multi;multi=false;if(!tap||!s||m)return;if(Math.hypot(e.clientX-s.x,e.clientY-s.y)<=(e.pointerType==='mouse'?5:12)&&performance.now()-s.t<500)tapPick(e.clientX,e.clientY,e.pointerType!=='mouse')};
+ cv.addEventListener('pointerup',e=>end(e,true));cv.addEventListener('pointercancel',e=>end(e,false))})();
+load();$('mb').textContent='SIMULATED INTRADAY';$('mb').style.color='var(--gd)';rebuild();requestAnimationFrame(frame);requestAnimationFrame(decorLoop);autoBtn();if(SAVED.m==='live'&&$('key').value.trim())setMode('live');
+</script></body></html>
