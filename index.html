@@ -54,7 +54,7 @@ input{background:rgba(0,0,0,.35);border:1px solid var(--ln);border-radius:8px;pa
  <div class="pr"><span id="hp"></span><span id="hc"></span></div>
  <div class="rg"><span id="rl"></span><div class="bar"><i id="rm"></i></div><span id="rh"></span></div>
  <div class="gr" id="gr"></div><div id="rec"></div>
- <canvas id="ch"></canvas><div id="ct" class="m"></div>
+ <canvas id="ch"></canvas><div id="ct" class="m"></div><div id="nw"></div>
  <div class="sh">Daily catalysts &amp; movers</div><div id="cf"></div></aside>
 <div id="foot">Simulated data is illustrative only, not financial advice.</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -261,6 +261,36 @@ async function liveCycle(id){const pubs=S.filter(d=>!d.priv);let ok=0;neutralPri
   p.cats=gn.filter(a=>re.test((a.headline||'')+' '+(a.summary||''))).slice(0,10).map(a=>({t:a.headline||'',imp:cls(a.headline||''),ts:(a.datetime||0)*1e3,src:a.source||'News',url:/^https?:/.test(a.url||'')?a.url:''}));p.rvol=1+p.cats.length/3});
  vis();if(sel)hud(true);
  stat(`Real data refreshed ${new Date().toLocaleTimeString()}: quotes, news, earnings dates${cdOk?', intraday candles for '+cdOk+' tickers':''}. ${cdOk?'':'Intraday candles are not on the free Finnhub plan, so charts, VWAP and RVOL show n/a. '}Private AI nodes show only matching headlines. Next refresh in 60s.`);schedNext(id)}catch(e){if(e!=='stop')stat('Live refresh failed: '+(e&&e.message||e))}}
+// ===== v4: free-tier Finnhub detail card (market cap, 52W, earnings, consensus, news) =====
+const _ft=[];let _fl=0;
+async function jget(p){for(;;){const n=Date.now();while(_ft.length&&n-_ft[0]>60000)_ft.shift();const w=Math.max(_fl+150-n,_ft.length>=55?_ft[0]+60000-n:0);if(w<=0)break;await sleep(w)}
+ _fl=Date.now();_ft.push(_fl);const r=await fetch('https://finnhub.io/api/v1/'+p+'&token='+encodeURIComponent(KEY));if(r.status===429)throw{code:429};if(r.status===401)throw{code:401};if(!r.ok)throw{code:r.status};return r.json()}
+const fcap=v=>v>=1e12?'$'+(v/1e12).toFixed(2)+'T':v>=1e9?'$'+(v/1e9).toFixed(1)+'B':v>=1e6?'$'+(v/1e6).toFixed(0)+'M':'n/a';
+function conLab(r){if(!r)return null;const T=(r.strongBuy||0)+(r.buy||0)+(r.hold||0)+(r.sell||0)+(r.strongSell||0);if(!T)return null;const sc=(5*(r.strongBuy||0)+4*(r.buy||0)+3*(r.hold||0)+2*(r.sell||0)+(r.strongSell||0))/T;return sc>=4.2?'Strong Buy':sc>=3.4?'Buy':sc>=2.6?'Hold':sc>=1.8?'Sell':'Strong Sell'}
+function hud(full){const d=sel;if(!d)return;const pv=d.priv&&d.live,lv=d.live,up=d.pct>=0,na='n/a';
+ $('hn').textContent=d.name;$('hs').textContent=d.sym+' · '+(d.priv?'Private AI · Halo Node':SECT[d.sec].n)+(d.ind?' · '+d.ind:'');
+ $('hp').textContent=pv?d.cats.length+' headlines':(d.priv?'Buzz ':'$')+fm(d.price);const h=$('hc');h.textContent=pv?'private – no price':(up?'▲ +':'▼ ')+d.pct.toFixed(2)+'%';h.style.color=pv?'var(--mu)':up?'var(--up)':'var(--dn)';
+ $('rl').textContent=pv?'':fm(d.lo);$('rh').textContent=pv?'':fm(d.hi);$('rm').style.left=pv?'50%':cl((d.price-d.lo)/(d.hi-d.lo||1)*100,0,100)+'%';
+ const G=pv?[['Headlines',d.cats.length],['Source','Finnhub news'],['Price','Private co.'],['Earnings','N/A'],['Consensus',na],['Data','News only']]:[['Market cap',d.mc?fcap(d.mc):na],['52W high',d.w52&&d.w52[1]?'$'+fm(d.w52[1]):na],['52W low',d.w52&&d.w52[0]?'$'+fm(d.w52[0]):na],['Next earnings',d.earn||na],['Consensus',conLab(d.rec)||na],['Data',lv?(d.src||'LIVE'):'SIMULATED']];
+ $('gr').innerHTML=G.map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('');
+ $('ch').style.display=lv?'none':'block';$('ct').style.display=lv?'none':'block';$('nw').style.display=lv?'block':'none';
+ if(lv){const ns=d.cats.filter(c=>c.src!=='Info').slice(0,3);$('nw').innerHTML=`<div class='sh' style='margin-top:10px'>Latest headlines</div>`+(ns.length?ns.map(c=>`<div style='padding:6px 0;border-top:1px solid var(--ln)'>${c.url?`<a href='${esc(c.url)}' target='_blank' rel='noopener' style='color:var(--ink);text-decoration:none;font-weight:600'>${esc(c.t)}</a>`:esc(c.t)}<div class='m' style='font-size:11px'>${esc(c.src||'')} · ${new Date(c.ts).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div></div>`).join(''):`<div class='m' style='font-size:12px'>No recent headlines from Finnhub.</div>`)}
+ if(full||d._cn!==d.cats.length){d._cn=d.cats.length;$('cf').innerHTML=d.cats.map(c=>{const k=c.imp==='Bullish'?'Bullish':c.imp==='Bearish'?'Bearish':c.imp==='News'?'News':'HV',tm=new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),t=esc(c.t);
+  return `<div class='cf'><span class='${k}'>${c.imp}</span><small class='m'>${tm} · ${esc(c.src||'')}</small><div>${c.url?`<a href='${esc(c.url)}' target='_blank' rel='noopener' style='color:inherit'>${t}</a>`:t}</div></div>`}).join('')||`<div class='m'>No catalysts available.</div>`}}
+async function liveCycle(id){const pubs=S.filter(d=>!d.priv);let ok=0;neutralPriv();
+ const call=async p=>{try{return await jget(p)}catch(e){const w=fail(e,id);if(w<0)throw 'stop';if(w)await sleep(w);return null}};
+ const to=new Date().toISOString().slice(0,10),fr=new Date(Date.now()-3*864e5).toISOString().slice(0,10),t1=new Date(Date.now()+120*864e5).toISOString().slice(0,10),now=Date.now();
+ try{for(const d of pubs){if(run!==id)return;const q=await call('quote?symbol='+d.sym);if(q&&q.c>0){setQuote(d,{c:q.c,o:q.o,h:q.h,l:q.l,pc:q.pc,dp:q.dp,src:'Finnhub'});ok++;vis();if(sel===d)hud(true)}}
+ stat(`Real quotes: ${ok}/${pubs.length}. Loading profile, metrics, earnings, consensus and news (150ms apart, capped at 55 calls/min)…`);
+ for(const d of pubs){if(run!==id)return;
+  if(!d.stAt||now-d.stAt>36e5){d.stAt=now;const pr=await call('stock/profile2?symbol='+d.sym);if(pr&&pr.name){d.name=pr.name;d.ind=pr.finnhubIndustry||'';if(pr.marketCapitalization)d.mc=pr.marketCapitalization*1e6}
+   const mt=await call('stock/metric?symbol='+d.sym+'&metric=all'),m=mt&&mt.metric;if(m){d.w52=[m['52WeekLow'],m['52WeekHigh']];if(!d.mc&&m.marketCapitalization)d.mc=m.marketCapitalization*1e6}
+   const ec=await call(`calendar/earnings?from=${to}&to=${t1}&symbol=${d.sym}`),e0=ec&&ec.earningsCalendar&&ec.earningsCalendar[0];d.earnTs=e0?new Date(e0.date+'T12:00:00').getTime():0;d.earn=e0?new Date(e0.date+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'}):'Not scheduled';
+   const rc=await call('stock/recommendation?symbol='+d.sym);if(Array.isArray(rc)&&rc[0])d.rec=rc[0]}
+  const n=await call(`company-news?symbol=${d.sym}&from=${fr}&to=${to}`);if(Array.isArray(n))d.cats=n.slice(0,10).map(a=>({t:a.headline||'',imp:cls(a.headline||''),ts:(a.datetime||0)*1e3,src:a.source||'News',url:/^https?:/.test(a.url||'')?a.url:''})).sort((a,b)=>b.ts-a.ts);
+  vis();if(sel===d)hud(true)}
+ const gn=await call('news?category=general');if(Array.isArray(gn))S.filter(p=>p.priv).forEach(p=>{const nm_=KP[p.sym]||p.sym,re=new RegExp('(^|[^a-z])'+nm_.replace(/[^a-z0-9]/gi,'')+'([^a-z]|$)','i');p.cats=gn.filter(a=>re.test((a.headline||'')+' '+(a.summary||''))).slice(0,10).map(a=>({t:a.headline||'',imp:cls(a.headline||''),ts:(a.datetime||0)*1e3,src:a.source||'News',url:/^https?:/.test(a.url||'')?a.url:''}));p.rvol=1+p.cats.length/3});
+ vis();if(sel)hud(true);stat(`Real data refreshed ${new Date().toLocaleTimeString()}: quotes, market cap, 52W range, earnings, analyst consensus and news from free Finnhub endpoints. Requests are spaced 150ms apart and capped at 55/min.`);schedNext(id)}catch(e){if(e!=='stop')stat('Live refresh failed: '+(e&&e.message||e))}}
 // ===== v3: persistence, auto-refresh, radar/halo, consensus, touch =====
 let AUTO=false,SAVED={};
 function load(){try{SAVED=JSON.parse(localStorage.getItem('aigx')||'{}')}catch(e){SAVED={}}$('key').value=SAVED.k||'';$('pub').value=SAVED.p||'NBIS, NVDA, MSFT, PLTR, AMD, SMCI, ARM, AI, CRWV, AVGO';$('prv').value=SAVED.v||'ANTHROPIC, OPENAI, XAI';AUTO=!!SAVED.a}
